@@ -45,6 +45,11 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   `normalize_bedGraph`, trim_and_filter) — low-level NGS utilities (Perl/C++). The
   shared toolbox: bedGraph build/merge/normalize + metagene matrices. Consumed by GGA,
   pipeline2, DOBBE_F, MHT, pauseIndex, proTSScall, prepareBrowser, peakMorph.
+  **2026-11 — additive, byte-identical `*_optimized` siblings** ship beside the originals (untouched,
+  each with a byte-diff test): `trim_and_filter_{PE,SE}` (~8.5×), `bedgraphs2stdBedGraph` (~110× less
+  peak RAM), `extract_fragments` (deterministic BED), and `make_heatmap_optimized` (~2–13× serial) +
+  `make_heatmap_optimized_parallel` (threaded, byte-identical at every `-t`; drop-in for the pipelines'
+  hard-coded `-t 6`). Static binaries; `normalize_bedGraph` left as-is. Detail → `nih-scripts` skill.
 
 ## Mapping (reads → alignments, coverage, DE)
 - **RNAseqMapping** — RNA-seq / TT-seq mapping w/ spike-in (**rAP**). In: PE FASTQ +
@@ -178,15 +183,17 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   The legacy positional form (`"script" noTmp run`) in the pipeline READMEs is stale and not
   accepted — see `reference/runAsPipeline-grammar.md`.
 - **TSScall ≠ proTSScall** (different mechanisms; proTSScall is not a fork).
-- **make_heatmap** binary (NIH_scripts) is a hard dependency for most analysis tools.
+- **make_heatmap** binary (NIH_scripts) is a hard dependency for most analysis tools;
+  a byte-identical `make_heatmap_optimized` (~2–13× faster serial, C++11/`std::unordered_map`) and
+  `make_heatmap_optimized_parallel` (multi-threaded, byte-identical at every `-t`; drop-in for the
+  pipelines' hard-coded `-t 6`) are now available as static binaries.
 - **smartSlurm ↔ slurmless are co-versioned.** slurmless now lives in-tree at
   `smartSlurm/slurmless/` (merged 2026-11-11; the standalone `slurmless_smartSlurm_testing` is
   **deprecated**). Any smartSlurm engine change must be **paired with a slurmless harness update**
   (a test block that fails without it) and reviewed with the **`smartslurm-adversary`** skill
   before on-cluster testing or an upstream push.
-- **EO ↔ repo-agent comms live in each fork's `.claude/` on its DEFAULT branch** (so notes are
-  findable without knowing a feature-branch name). EO → agent: `ntc-ecosystem.md` (context),
-  `ntc-todo.md` (backlog projection + open-brief index), `ntc-brief-<topic>.md` (ad-hoc job specs;
-  the brief names the branch the work targets). Agent → EO: append to repo-owned `ntc-changelog.md`
-  (EO harvests via `scripts/ntc-collect-changelogs.sh`). Agents read `ntc-ecosystem.md` + `ntc-todo.md`
-  + `ls .claude/ntc-brief-*.md` at session start. Full convention: `docs/update-workflow.md`.
+- **"Comms channel" / "comms" = each fork's `.claude/` on its DEFAULT branch** — where **EO** (the
+  ecosystem overseer / this meta-repo) and repo agents leave notes (no feature-branch name needed).
+  EO → agent: `ntc-ecosystem.md` (context), `ntc-todo.md` (backlog + open-brief index),
+  `ntc-brief-<topic>.md` (ad-hoc job specs). A **"note to EO"** = append to repo-owned `ntc-changelog.md`
+  (harvested via `scripts/ntc-collect-changelogs.sh`); agents read comms at session start. Full: `docs/update-workflow.md`.

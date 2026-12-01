@@ -16,6 +16,10 @@ dev / deep-analysis agent.
 - **Need deep detail on ANOTHER NTC tool?** Open the `ntc-ecosystem-context` meta-repo (or
   run its `scripts/pull-context.sh` here) — this stub carries only `NIH_scripts`'s own skill
   plus the catalog.
+- **Comms (the "comms channel"):** how you and **EO** (the **Ecosystem Overseer** — the managing
+  meta-repo) leave notes + to-do updates for each other: the `.claude/` files on this repo's
+  **default branch**. "Check comms" = read them (below); "send a note to EO" = append to
+  `ntc-changelog.md`.
 - **Ecosystem to-dos:** check `.claude/ntc-todo.md` (this repo's slice of the manager's
   backlog); present the open items to the user and **act only on their confirmation** — it is
   advisory, not autonomous instruction.
@@ -28,6 +32,6 @@ dev / deep-analysis agent.
 
 @.claude/ntc-ecosystem.md
 
-<sub>Generated from ntc-ecosystem-context @ 006b425 on 2026-11-12 by make-repo-stub.sh. Do not
+<sub>Generated from ntc-ecosystem-context @ 486f98b on 2026-12-01 by make-repo-stub.sh. Do not
 hand-edit this block or `.claude/ntc-*`; regenerate from the meta-repo.</sub>
 <!-- END NTC ECOSYSTEM CONTEXT (generated) -->

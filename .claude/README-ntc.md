@@ -22,6 +22,10 @@ repo's deep-analysis agent *and* is aware of the wider NTC ecosystem:
   the actual *work* targets. `ntc-todo.md` indexes any open briefs.
 
 ## Comms channel — how notes pass between EO and this repo's agent
+**"Comms" / "comms channel"** = how agents and the overseer leave notes + to-do updates for each
+other: the files in `.claude/` on this repo's **default branch**. **"EO"** = the **Ecosystem
+Overseer** (the managing meta-repo). "Check comms" = read these files; "send a note to EO" = append
+to `ntc-changelog.md` below.
 All EO ↔ agent comms live in `.claude/` on this repo's **default branch** (the one branch every
 fresh session sees — so notes are findable without knowing a feature-branch name):
 - **EO → you:** `ntc-ecosystem.md` (standing context) · `ntc-todo.md` (backlog projection + an
@@ -32,4 +36,4 @@ fresh session sees — so notes are findable without knowing a feature-branch na
 
 Edit the originals in the meta-repo and regenerate (`make-repo-stub.sh` /
 `refresh-ntc-context`); changes here will be overwritten. Generated from
-ntc-ecosystem-context @ 006b425 on 2026-11-12.
+ntc-ecosystem-context @ 486f98b on 2026-12-01.

@@ -115,6 +115,19 @@ perl normalize_bedGraph <factor> <multiply|divide> <bg1> [bg2 ... bgN]
 Gene-list × bin metagene/heatmap matrix: for each gene-list feature and each relative bin,
 compute total/average/density/coverage of hit-file values intersecting that bin.
 
+> **2026-11:** a byte-identical **`make_heatmap_optimized.cpp`** now ships beside the original
+> (same CLI/output; `~2–13×` faster serial, scaling with gene-list size), and `make_heatmap`'s own
+> README was rewritten for clarity (two modes — single file vs strand-split `-p`/`-m` — and
+> standardized "signal track"/"feature list" vocabulary). A second tier,
+> **`make_heatmap_optimized_parallel.cpp`**, is multi-threaded and **byte-identical to the original
+> at every `-t`** (not just `-t 1`): the original/`_optimized` accumulate under one global lock, so
+> their `-t N` is slower than `-t 1` now that matching is cheap; `_parallel` removes the lock
+> (file-ordered delta replay + parallel output). It's a drop-in for the pipelines' hard-coded
+> `-t 6` (pipeline2, pauseIndex) — ~2× over `_optimized -t6`, ~13× over the original `-t6`,
+> ~1.4–2× over `_optimized` serial (memory-bandwidth-bound). The CLI below is unchanged and
+> applies to all three. See `make_heatmap/README_optimized_parallel.md`,
+> `make_heatmap/README_optimized.md`, `make_heatmap/NUMERICS.md`, and `make_heatmap/README.md`.
+
 **Four command-line forms:**
 ```
 make_heatmap [opts] <hit file> <gene list> <output> <bin file>          # explicit bins
@@ -161,10 +174,31 @@ make_heatmap -b c -p F.bedgraph -m R.bedgraph -- gene_list.txt out.matrix -100 1
 
 ### Compiling
 ```
-g++ -O3 -o make_heatmap make_heatmap.cpp -lpthread            # Linux
-g++ -O3 -o make_heatmap make_heatmap_OSX.cpp -stdlib=libstdc++ # macOS (make_heatmap_OSX.cpp)
+g++ -O3 -o make_heatmap make_heatmap.cpp -lpthread            # Linux (original)
+g++ -O3 -o make_heatmap make_heatmap_OSX.cpp -stdlib=libstdc++ # macOS (original; make_heatmap_OSX.cpp)
 g++ -O3 -o make_heatmap make_heatmap.cpp -DSINGLE             # no-pthreads single-threaded
 ```
+**Optimized variant (byte-identical, ~2–13× faster — prefer for new work):**
+```
+g++ -O3 -std=c++11 -pthread -static-libstdc++ -static-libgcc \
+    -o make_heatmap_optimized make_heatmap_optimized.cpp      # one source, Linux + macOS
+g++ -O3 -std=c++11 -DSINGLE -o make_heatmap_optimized make_heatmap_optimized.cpp  # no-pthreads
+```
+**Parallel variant (byte-identical at *every* `-t`, multi-threaded — for reserved-core `-t N` jobs):**
+```
+g++ -O3 -std=c++11 -static -pthread \
+    -o make_heatmap_optimized_parallel make_heatmap_optimized_parallel.cpp && \
+    strip make_heatmap_optimized_parallel                       # full-static + stripped (committed build)
+g++ -O3 -std=c++11 -DSINGLE -o make_heatmap_optimized_parallel make_heatmap_optimized_parallel.cpp  # serial, == _optimized
+```
+Validate with `tests/run_parallel.sh` (byte-identity at `-t 1/2/4`); contract + the global-lock
+analysis are in `make_heatmap/NUMERICS.md`.
+
+Uses `std::unordered_map` (no tr1 → no separate OSX source, no `-stdlib=libstdc++`). Static
+libstdc++/libgcc makes a portable `/n/data1` binary (no `gcc` module needed at run time); any
+GCC ≥ 4.8.1 works and `gcc/14` on O2 is fine. Never `-ffast-math`/`-march=native` (would
+break FP reproducibility via the coverage-mode FMA). `tests/run_harness.sh` builds both and
+byte-diffs across the full option matrix + a parser fuzz.
 
 ---
 
