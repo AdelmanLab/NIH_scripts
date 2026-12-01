@@ -26,12 +26,15 @@ dev / deep-analysis agent.
 - **EO task briefs:** at session start, also read any `.claude/ntc-brief-*.md` — ad-hoc job specs
   EO posts on this repo's **default branch** (a brief names the branch the work targets). These +
   `ntc-todo.md` are the EO→agent channel.
+- **Re-check comms at natural breakpoints:** besides session start, re-read comms (`ntc-todo.md` +
+  `ls .claude/ntc-brief-*.md`) after a context reset/compaction or before starting a new phase of
+  work — a long-running session won't otherwise see a note EO dropped mid-session.
 - **Report revisions back:** when you make a notable change — or finish/advance a brief — append a
   one-line entry to `.claude/ntc-changelog.md` (repo-owned). That is the agent→EO channel; the
   ecosystem manager harvests it.
 
 @.claude/ntc-ecosystem.md
 
-<sub>Generated from ntc-ecosystem-context @ 486f98b on 2026-12-01 by make-repo-stub.sh. Do not
+<sub>Generated from ntc-ecosystem-context @ 021440c on 2026-12-01 by make-repo-stub.sh. Do not
 hand-edit this block or `.claude/ntc-*`; regenerate from the meta-repo.</sub>
 <!-- END NTC ECOSYSTEM CONTEXT (generated) -->

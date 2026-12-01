@@ -33,7 +33,9 @@ fresh session sees — so notes are findable without knowing a feature-branch na
 - **you → EO:** append to `ntc-changelog.md` (repo-owned; EO harvests it).
 - **At session start, read** `ntc-ecosystem.md` + `ntc-todo.md` and `ls .claude/ntc-brief-*.md`
   on the default branch — even if you then switch to a feature branch to do the work.
+- **Re-check comms at natural breakpoints** — after a context reset/compaction, or before starting a
+  new phase of work — so a long-running session still picks up a note EO dropped mid-session.
 
 Edit the originals in the meta-repo and regenerate (`make-repo-stub.sh` /
 `refresh-ntc-context`); changes here will be overwritten. Generated from
-ntc-ecosystem-context @ 486f98b on 2026-12-01.
+ntc-ecosystem-context @ 021440c on 2026-12-01.

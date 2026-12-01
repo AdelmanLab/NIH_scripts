@@ -196,4 +196,4 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   ecosystem overseer / this meta-repo) and repo agents leave notes (no feature-branch name needed).
   EO → agent: `ntc-ecosystem.md` (context), `ntc-todo.md` (backlog + open-brief index),
   `ntc-brief-<topic>.md` (ad-hoc job specs). A **"note to EO"** = append to repo-owned `ntc-changelog.md`
-  (harvested via `scripts/ntc-collect-changelogs.sh`); agents read comms at session start. Full: `docs/update-workflow.md`.
+  (harvested via `scripts/ntc-collect-changelogs.sh`); read comms at session start **and again before each new phase of work**. Full: `docs/update-workflow.md`.
