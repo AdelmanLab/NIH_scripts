@@ -32,9 +32,15 @@ dev / deep-analysis agent.
 - **Report revisions back:** when you make a notable change — or finish/advance a brief — append a
   one-line entry to `.claude/ntc-changelog.md` (repo-owned). That is the agent→EO channel; the
   ecosystem manager harvests it.
+- **Cloud-session GitHub limits — don't fight 403s.** A cloud session can `git push`/`fetch`
+  in-scope forks, but these are policy-blocked and belong on HPC (or the human), not retried here:
+  deleting a remote branch, changing repo settings (e.g. default branch), cross-fork compares, and
+  reading/pushing repos outside the session scope (the canonical NascentTranscriptionCore repos).
+  Your in-scope repos are listed in the session's system prompt; `read_documentation github.access`
+  has specifics. Full list: the meta-repo's `docs/update-workflow.md`.
 
 @.claude/ntc-ecosystem.md
 
-<sub>Generated from ntc-ecosystem-context @ aeb2d3d on 2026-12-02 by make-repo-stub.sh. Do not
+<sub>Generated from ntc-ecosystem-context @ 84600fd on 2026-12-02 by make-repo-stub.sh. Do not
 hand-edit this block or `.claude/ntc-*`; regenerate from the meta-repo.</sub>
 <!-- END NTC ECOSYSTEM CONTEXT (generated) -->

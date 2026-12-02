@@ -38,4 +38,4 @@ fresh session sees — so notes are findable without knowing a feature-branch na
 
 Edit the originals in the meta-repo and regenerate (`make-repo-stub.sh` /
 `refresh-ntc-context`); changes here will be overwritten. Generated from
-ntc-ecosystem-context @ aeb2d3d on 2026-12-02.
+ntc-ecosystem-context @ 84600fd on 2026-12-02.
