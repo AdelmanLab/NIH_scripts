@@ -25,14 +25,14 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   now **`master`** (the `ux-update` work merged in 2026-10 and that branch was deleted);
   named-flag CLI, `#@end` explicit block closure, **jobRecords v2** history, and
   `checkRun`/`checkRunGrid`/`diagnose.sh`. The slurmless Slurm-free test harness now lives
-  **in-tree at `smartSlurm/slurmless/`** (merged 2026-11-11, PR #144; the standalone
+  **in-tree at `smartSlurm/development_sandbox/`** (merged 2026-11-11, PR #144; the standalone
   `slurmless_smartSlurm_testing` is **deprecated** — direct all slurmless work at the in-tree copy)
-  and ships three skills: `slurmless-harness` (the harness), `smartslurm-adversary` (pre-push
+  and ships three skills: `development-sandbox-harness` (the harness), `smartslurm-adversary` (pre-push
   adversarial review), and `migration-assistant` (hand-rolled-SLURM→rAP). **Any smartSlurm change
   must be paired with a slurmless harness update** (a block that fails without it) and passed through
   `smartslurm-adversary` before on-cluster testing or an upstream push.
   Use when: writing/modifying any rAP driver.
-  → skills `smartslurm-pipelines`, `slurmless-harness`, `smartslurm-adversary`; `reference/runAsPipeline-grammar.md`.
+  → skills `smartslurm-pipelines`, `development-sandbox-harness`, `smartslurm-adversary`; `reference/runAsPipeline-grammar.md`.
 - **Genome_Onboarding** (`genome_setup`) — onboard a reference genome. In: GTF+FASTA
   URLs, spike FASTA, config. Out: UCSC-named `basic.gtf`, bowtie2/STAR/kallisto indexes,
   chrom.sizes, TSS `formakeheatmap` lists → NTC shared storage. Downstream: ~everything.
@@ -113,16 +113,16 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   *In flux (2026, pilot-stage) — catalog entry only, no skill yet.*
 
 ## Dev / test
-- **slurmless** (`smartSlurm/slurmless/`) — Slurm-free regression harness for **smartSlurm itself**
+- **slurmless** (`smartSlurm/development_sandbox/`) — Slurm-free regression harness for **smartSlurm itself**
   (mock sbatch/sacct + fixtures; **~64 test blocks**, incl. a Migration-Assistant hand-rolled-SLURM→rAP
-  suite). **Merged into smartSlurm 2026-11-11** (PR #144) — it now lives in-tree at `smartSlurm/slurmless/`,
+  suite). **Merged into smartSlurm 2026-11-11** (PR #144) — it now lives in-tree at `smartSlurm/development_sandbox/`,
   versioned with the engine; the standalone repo `slurmless_smartSlurm_testing` is **deprecated** (direct
-  all future slurmless work at the in-tree copy). Carries three skills — `slurmless-harness`,
+  all future slurmless work at the in-tree copy). Carries three skills — `development-sandbox-harness`,
   `smartslurm-adversary` (pre-push adversarial review), `migration-assistant` (hand-rolled-SLURM→rAP).
   Not wired to NTC pipelines; useful to prototype rAP conversion / estimator changes without a cluster.
   Load it to test an rAP driver (incl. ChIPseq) off-cluster before O2. **Co-versioning rule:** any
   smartSlurm change ships with a paired slurmless update + an `smartslurm-adversary` review pass.
-  → skills `slurmless-harness`, `smartslurm-adversary`.
+  → skills `development-sandbox-harness`, `smartslurm-adversary`.
 
 ## Ops / QC utilities
 - **utilities** (`ntc-agnt/utilities`) — grab-bag of standalone helper scripts (not smartSlurm). Each has its
@@ -158,7 +158,7 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
                                       (dREG eRNA)  heatmap     Matching      _toolkit
                                                    _tool       (+DESeq2)
  smartSlurm = substrate under RNAseqMapping / pipeline2 / DOBBE_F / ChIPseq.
- slurmless (now in-tree at smartSlurm/slurmless/; standalone repo deprecated) tests smartSlurm itself.
+ slurmless (now in-tree at smartSlurm/development_sandbox/; standalone repo deprecated) tests smartSlurm itself.
 ```
 
 ## Shared format currency (the glue)
@@ -188,7 +188,7 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   `make_heatmap_optimized_parallel` (multi-threaded, byte-identical at every `-t`; drop-in for the
   pipelines' hard-coded `-t 6`) are now available as static binaries.
 - **smartSlurm ↔ slurmless are co-versioned.** slurmless now lives in-tree at
-  `smartSlurm/slurmless/` (merged 2026-11-11; the standalone `slurmless_smartSlurm_testing` is
+  `smartSlurm/development_sandbox/` (merged 2026-11-11; the standalone `slurmless_smartSlurm_testing` is
   **deprecated**). Any smartSlurm engine change must be **paired with a slurmless harness update**
   (a test block that fails without it) and reviewed with the **`smartslurm-adversary`** skill
   before on-cluster testing or an upstream push.
