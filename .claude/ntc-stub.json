@@ -1,8 +1,8 @@
 {
   "source": "ntc-ecosystem-context",
   "skill": "nih-scripts",
-  "meta_sha": "84600fd",
-  "generated": "2026-12-02",
-  "managed_paths": [".claude/skills/nih-scripts", ".claude/ntc-ecosystem.md", ".claude/reference/runAsPipeline-grammar.md", ".claude/ntc-coding-style.md", "REVIEW.md", ".claude/ntc-todo.md", ".claude/ntc-stub.json", "CLAUDE.md (marked block)"],
+  "meta_sha": "504275a",
+  "generated": "2026-12-04",
+  "managed_paths": [".claude/skills/nih-scripts", ".claude/skills/ntc-git-workflow", ".claude/skills/ntc-sandbox-bootstrap", ".claude/ntc-ecosystem.md", ".claude/reference/runAsPipeline-grammar.md", ".claude/ntc-coding-style.md", "REVIEW.md", ".claude/ntc-todo.md", ".claude/ntc-stub.json", "CLAUDE.md (marked block)"],
   "repo_owned_paths": [".claude/ntc-changelog.md"]
 }

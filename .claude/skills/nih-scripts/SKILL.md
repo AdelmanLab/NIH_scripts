@@ -48,7 +48,8 @@ byte-identical `*_optimized` drop-in beside it (same CLI/output), with a self-co
 byte-diff test harness under its `tests/`: `trim_and_filter_{PE,SE}_optimized.pl` (~8.5×,
 unpack-based quality loop), `bedgraphs2stdBedGraph_optimized` (streaming k-way merge, ~110×
 less peak RAM), `extract_fragments_optimized.pl` (Guttman-Rösler sort → deterministic BED
-order), and `make_heatmap_optimized.cpp` (windowed feature lookup + cached table pointer +
+order), `bowtie2stdBedGraph_optimized.pl` (byte-identical SAM→5'-bedGraph drop-in, same modes),
+and `make_heatmap_optimized.cpp` (windowed feature lookup + cached table pointer +
 manual parsing → **~2–13× faster**, scaling with gene count; `std::unordered_map`, no tr1 →
 one source for Linux+macOS; byte-identical at `-t 1`, validated by a golden-master harness).
 make_heatmap has a **second tier, `make_heatmap_optimized_parallel.cpp`** — multi-threaded and

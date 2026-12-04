@@ -8,14 +8,17 @@ dev / deep-analysis agent.
 
 - **Load this repo's skill first:** `.claude/skills/nih-scripts/SKILL.md` — its architecture,
   I/O contract, dependencies, and gotchas (deeper tables under its `reference/`).
+- **Shared workflow skills (in every NTC repo):** `.claude/skills/ntc-git-workflow/` (stage a
+  branch, cluster git-state/merge troubleshooting, paste-ready PR title+body) and
+  `.claude/skills/ntc-sandbox-bootstrap/` (fast, conda-free tool install to run things in the sandbox).
 - **Coding style (required):** follow `.claude/ntc-coding-style.md` — clear, simple,
   well-commented code for a biologist audience; validate inputs; informative errors; cleverness
   only for *significant* gains. Lint before handoff (shellcheck/lintr/ruff). Review rules: `REVIEW.md`.
 - **Ecosystem awareness** (the other NTC tools, how data flows between them, and the shared
   file-format contracts) is imported just below.
 - **Need deep detail on ANOTHER NTC tool?** Open the `ntc-ecosystem-context` meta-repo (or
-  run its `scripts/pull-context.sh` here) — this stub carries only `NIH_scripts`'s own skill
-  plus the catalog.
+  run its `scripts/pull-context.sh` here) — this stub carries `NIH_scripts`'s own skill + the
+  shared workflow skills + the catalog.
 - **Comms (the "comms channel"):** how you and **EO** (the **Ecosystem Overseer** — the managing
   meta-repo) leave notes + to-do updates for each other: the `.claude/` files on this repo's
   **default branch**. "Check comms" = read them (below); "send a note to EO" = append to
@@ -41,6 +44,6 @@ dev / deep-analysis agent.
 
 @.claude/ntc-ecosystem.md
 
-<sub>Generated from ntc-ecosystem-context @ 84600fd on 2026-12-02 by make-repo-stub.sh. Do not
+<sub>Generated from ntc-ecosystem-context @ 504275a on 2026-12-04 by make-repo-stub.sh. Do not
 hand-edit this block or `.claude/ntc-*`; regenerate from the meta-repo.</sub>
 <!-- END NTC ECOSYSTEM CONTEXT (generated) -->

@@ -47,7 +47,7 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   pipeline2, DOBBE_F, MHT, pauseIndex, proTSScall, prepareBrowser, peakMorph.
   **2026-11 — additive, byte-identical `*_optimized` siblings** ship beside the originals (untouched,
   each with a byte-diff test): `trim_and_filter_{PE,SE}` (~8.5×), `bedgraphs2stdBedGraph` (~110× less
-  peak RAM), `extract_fragments` (deterministic BED), and `make_heatmap_optimized` (~2–13× serial) +
+  peak RAM), `extract_fragments` (deterministic BED), `bowtie2stdBedGraph`, and `make_heatmap_optimized` (~2–13× serial) +
   `make_heatmap_optimized_parallel` (threaded, byte-identical at every `-t`; drop-in for the pipelines'
   hard-coded `-t 6`). Static binaries; `normalize_bedGraph` left as-is. Detail → `nih-scripts` skill.
 
