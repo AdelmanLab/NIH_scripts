@@ -63,6 +63,7 @@ struct hit_entry {								//stores information about single lines in hit file
 	long location;
 	long location2;
 	double value;
+	int findex;								//OPT(parallel): per-hit source-file index (captured serially; no shared state in workers)
 };
 
 class opt_parser {
@@ -1604,21 +1605,20 @@ public:
 		}
 		return;
 	}
-	void print_results(opt_parser &op) {																																	//write per-bin counts to output file
-		for(size_t l=0;l<outfile.size();l++) {
+	void format_range(ostream &os, map<string,totals_info>::iterator b, map<string,totals_info>::iterator e, size_t l, opt_parser &op) {	//format rows [b,e) for output index l (thread-safe: reads read-only state, writes to os)
 			if(op.v==0) {
-				for(map<string,totals_info>::iterator i=table.begin();i!=table.end();i++) {
-					*(outfile[l]) << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
+				for(map<string,totals_info>::iterator i=b;i!=e;i++) {
+					os << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
 					if(max_index>1 && outfile.size()==1) {
 						for(int m=0;m<max_index;m++) {
 							if(op.d==0 && i->second.strand=="minus") {																													//for genetic bin distance, print bins of minus strand features in reverse order
 								for(vector<double>::reverse_iterator j=i->second.total[m].rbegin();j<i->second.total[m].rend();j++) {
-									*(outfile[l]) << '\t' << *j;
+									os << '\t' << *j;
 								}
 							}
 							else {
 								for(vector<double>::iterator j=i->second.total[m].begin();j!=i->second.total[m].end();j++) {
-									*(outfile[l]) << '\t' << *j;
+									os << '\t' << *j;
 								}
 							}
 						}
@@ -1626,25 +1626,25 @@ public:
 					else {
 						if(op.d==0 && i->second.strand=="minus") {																													//for genetic bin distance, print bins of minus strand features in reverse order
 							for(vector<double>::reverse_iterator j=i->second.total[l].rbegin();j<i->second.total[l].rend();j++) {
-								*(outfile[l]) << '\t' << *j;
+								os << '\t' << *j;
 							}
 						}
 						else {
 							for(vector<double>::iterator j=i->second.total[l].begin();j!=i->second.total[l].end();j++) {
-								*(outfile[l]) << '\t' << *j;
+								os << '\t' << *j;
 							}
 						}
 					}
-					*(outfile[l]) << '\n';
+					os << '\n';
 				}
 			}
 			else if(op.v==1) {																																					//if bin average is requested, divide total by number of hit file entries intersecting bin
 				double average;
-				for(map<string,totals_info>::iterator i=table.begin();i!=table.end();i++) {
+				for(map<string,totals_info>::iterator i=b;i!=e;i++) {
 					if(op.d==0 && i->second.strand=="minus") {
 						vector<double>::reverse_iterator j=i->second.total[l].rbegin();
 						vector<long>::reverse_iterator k=i->second.count[l].rbegin();
-						*(outfile[l]) << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
+						os << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
 						if(max_index>1 && outfile.size()==1) {
 							for(int m=0;m<max_index;m++) {
 								for(;j<i->second.total[m].rend();j++) {
@@ -1654,7 +1654,7 @@ public:
 									else {
 										average=0;
 									}
-									*(outfile[l]) << '\t' << average;
+									os << '\t' << average;
 									k++;
 								}
 								j=i->second.total[m+1].rbegin();
@@ -1669,7 +1669,7 @@ public:
 								else {
 									average=0;
 								}
-								*(outfile[l]) << '\t' << average;
+								os << '\t' << average;
 								k++;
 							}
 						}
@@ -1677,7 +1677,7 @@ public:
 					else {
 						vector<double>::iterator j=i->second.total[l].begin();
 						vector<long>::iterator k=i->second.count[l].begin();
-						*(outfile[l]) << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
+						os << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
 						if(max_index>1 && outfile.size()==1) {
 							for(int m=0;m<max_index;m++) {
 								for(;j!=i->second.total[m].end();j++) {
@@ -1687,7 +1687,7 @@ public:
 									else {
 										average=0;
 									}
-									*(outfile[l]) << '\t' << average;
+									os << '\t' << average;
 									k++;
 								}
 								j=i->second.total[m+1].begin();
@@ -1702,21 +1702,21 @@ public:
 								else {
 									average=0;
 								}
-								*(outfile[l]) << '\t' << average;
+								os << '\t' << average;
 								k++;
 							}
 						}
 					}
-					*(outfile[l]) << '\n';
+					os << '\n';
 				}
 			}
 			else {																																								//if bin density is requested, divide total by bin size
 				double density;
-				for(map<string,totals_info>::iterator i=table.begin();i!=table.end();i++) {
+				for(map<string,totals_info>::iterator i=b;i!=e;i++) {
 					if(op.d==0 && i->second.strand=="minus") {
 						vector<double>::reverse_iterator j=i->second.total[l].rbegin();
 						vector<long>::reverse_iterator k=i->second.length.rbegin();
-						*(outfile[l]) << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
+						os << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
 						if(max_index>1 && outfile.size()==1) {
 							for(int m=0;m<max_index;m++) {
 								for(;j!=i->second.total[m].rend();j++) {
@@ -1726,7 +1726,7 @@ public:
 									else {
 										density=0;
 									}
-									*(outfile[l]) << '\t' << density;
+									os << '\t' << density;
 									k++;
 								}
 								j=i->second.total[m+1].rbegin();
@@ -1741,7 +1741,7 @@ public:
 								else {
 									density=0;
 								}
-								*(outfile[l]) << '\t' << density;
+								os << '\t' << density;
 								k++;
 							}
 						}
@@ -1749,7 +1749,7 @@ public:
 					else {
 						vector<double>::iterator j=i->second.total[l].begin();
 						vector<long>::iterator k=i->second.length.begin();
-						*(outfile[l]) << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
+						os << i->first << '\t' << i->second.desc << '\t' << i->second.chr << '\t' << i->second.start << '\t' << i->second.end << '\t' << i->second.strand;
 						if(max_index>1 && outfile.size()==1) {
 							for(int m=0;m<max_index;m++) {
 								for(;j!=i->second.total[m].end();j++) {
@@ -1759,7 +1759,7 @@ public:
 									else {
 										density=0;
 									}
-									*(outfile[l]) << '\t' << density;
+									os << '\t' << density;
 									k++;
 								}
 								j=i->second.total[m+1].begin();
@@ -1774,14 +1774,36 @@ public:
 								else {
 									density=0;
 								}
-								*(outfile[l]) << '\t' << density;
+								os << '\t' << density;
 								k++;
 							}
 						}
 					}
-					*(outfile[l]) << '\n';
+					os << '\n';
 				}
 			}
+	}
+#ifndef SINGLE
+	struct OutJob { genelist_parser *self; ostringstream *os; map<string,totals_info>::iterator b, e; size_t l; opt_parser *op; };
+	static void* format_worker(void* a) { OutJob* j=reinterpret_cast<OutJob*>(a); j->self->format_range(*j->os, j->b, j->e, j->l, *j->op); return NULL; }
+#endif
+	void print_results(opt_parser &op) {					//write per-bin counts to output file (parallel row-formatting at -t>1, byte-identical)
+		for(size_t l=0;l<outfile.size();l++) {
+#ifndef SINGLE
+			if(op.t>1) {							//fan sorted rows across threads -> per-thread ostringstream -> write in order
+				vector<map<string,totals_info>::iterator> rows; rows.reserve(table.size());
+				for(map<string,totals_info>::iterator i=table.begin();i!=table.end();i++) rows.push_back(i);
+				size_t N=rows.size(); int nt=op.t;
+				vector<ostringstream> oss((size_t)nt); vector<OutJob> jobs((size_t)nt); vector<pthread_t> tid((size_t)nt);
+				for(int t=0;t<nt;t++){ size_t lo=(size_t)t*N/(size_t)nt, hi=(size_t)(t+1)*N/(size_t)nt;
+					jobs[t].self=this; jobs[t].os=&oss[t]; jobs[t].b=(lo<N?rows[lo]:table.end()); jobs[t].e=(hi<N?rows[hi]:table.end()); jobs[t].l=l; jobs[t].op=&op;
+					pthread_create(&tid[t],NULL,&genelist_parser::format_worker,&jobs[t]); }
+				for(int t=0;t<nt;t++) pthread_join(tid[t],NULL);
+				for(int t=0;t<nt;t++) *(outfile[l]) << oss[t].str();
+			}
+			else
+#endif
+				format_range(*(outfile[l]), table.begin(), table.end(), l, op);
 			outfile[l]->close();
 		}
 		return;
@@ -1828,6 +1850,12 @@ static inline const char* mh_dbl(const char* p,double &v,bool &ok){
 static inline const char* mh_char(const char* p,char &c,bool &ok){
 	p=mh_skip(p); if(*p){ c=*p; ok=true; return p+1; } ok=false; return p; }
 
+// OPT(parallel): a matched (cell, delta) emitted by the parallel match phase and
+// applied serially in file order (preserves the exact summation order -> byte-identical).
+class hit_parser;
+struct Delta { double *t; long *c; double v; };
+struct MatchJob { hit_parser *hp; const vector<string> *lines; const vector<string> *strs; const vector<int> *findexes; vector<Delta> *out; size_t lo, hi; };
+
 class hit_parser : public data {
 	static bool comp_func_ub(long a,pair<long,long> b) {
 		return(a<=b.second);
@@ -1863,8 +1891,14 @@ public:
 	virtual ~hit_parser() {
 		delete fr;
 	}
-	virtual int update(hit_entry*)=0;
-	inline void set_location(hit_entry *he,string &str,long &start,long &end) {							//determine location to be intersected with bins
+	virtual bool parse(const string &line,string str,hit_entry *he)=0;
+	int update(hit_entry *he) {								//serial: read one line, parse it, skip+recurse on a bad line
+		int ret; string line,str;
+		fr->read(line,str,ret,&index);
+		if(!parse(line,str,he) && ret==1) return update(he);
+		return ret;
+	}
+	inline void set_location(hit_entry *he,const string &str,long &start,long &end) {							//determine location to be intersected with bins
 		if(str.empty() || str=="plus") {																//for plus strand or strand-independent
 			switch(l) {
 			case 0:
@@ -1896,6 +1930,120 @@ public:
 			}
 		}
 	}
+	// OPT(parallel): match ONE hit -> emit its (cell,delta) list (read-only over db/db_split;
+	// safe to run concurrently). Mirrors query()'s four loops exactly; only the apply becomes
+	// an emit, and it uses he.findex (per-hit) instead of the shared index.
+	void match(const hit_entry &he, vector<Delta> &out) {
+		ptr_entry arrays;
+		if(v!=3) {
+			if(s==0) {
+				unordered_map<string,chr_entry>::iterator dit=db.find(he.chr);
+				if(dit!=db.end()) {
+					chr_entry &ce=dit->second; size_t max=ce.id.size();
+					arrays.bins_end=&ce.bins_end[0]; arrays.bins=&ce.bins[0]; arrays.tinfo=&ce.tinfo[0];
+					long mh_lo=he.location-ce.max_width;
+					size_t mh_a=lower_bound(&ce.sorted_start[0],&ce.sorted_start[0]+max,mh_lo)-&ce.sorted_start[0];
+					size_t mh_b=upper_bound(&ce.sorted_start[0],&ce.sorted_start[0]+max,he.location)-&ce.sorted_start[0];
+					for(size_t k=mh_a;k<mh_b;k++) { size_t i=ce.order[k];
+						if(he.location>arrays.bins_end[i]) continue;
+						vector<pair<long,long> >::iterator j=upper_bound(arrays.bins[i].begin(),arrays.bins[i].end(),he.location,comp_func_ub);
+						if(he.location>=j->first) { long bin=j-arrays.bins[i].begin();
+							Delta d={&arrays.tinfo[i]->total[he.findex][bin], &arrays.tinfo[i]->count[he.findex][bin], he.value}; out.push_back(d); } }
+				}
+			} else {
+				unordered_map<string,string>::const_iterator smit=strand_map.find(he.strand); string str=(smit!=strand_map.end()?smit->second:string());
+				unordered_map<string,unordered_map<string,chr_entry> >::iterator sit=db_split.find(str);
+				if(sit!=db_split.end()) {
+					unordered_map<string,chr_entry>::iterator dit=sit->second.find(he.chr);
+					if(dit!=sit->second.end()) {
+						chr_entry &ce=dit->second; size_t max=ce.id.size();
+						arrays.bins_end=&ce.bins_end[0]; arrays.bins=&ce.bins[0]; arrays.tinfo=&ce.tinfo[0];
+						long mh_lo=he.location-ce.max_width;
+						size_t mh_a=lower_bound(&ce.sorted_start[0],&ce.sorted_start[0]+max,mh_lo)-&ce.sorted_start[0];
+						size_t mh_b=upper_bound(&ce.sorted_start[0],&ce.sorted_start[0]+max,he.location)-&ce.sorted_start[0];
+						for(size_t k=mh_a;k<mh_b;k++) { size_t i=ce.order[k];
+							if(he.location>arrays.bins_end[i]) continue;
+							vector<pair<long,long> >::iterator j=upper_bound(arrays.bins[i].begin(),arrays.bins[i].end(),he.location,comp_func_ub);
+							if(he.location>=j->first) { long bin=j-arrays.bins[i].begin();
+								Delta d={&arrays.tinfo[i]->total[he.findex][bin], &arrays.tinfo[i]->count[he.findex][bin], he.value}; out.push_back(d); } }
+					}
+				}
+			}
+		} else {
+			long int_length;
+			if(s==0) {
+				unordered_map<string,chr_entry>::iterator dit=db.find(he.chr);
+				if(dit!=db.end()) {
+					chr_entry &ce=dit->second; size_t max=ce.id.size();
+					arrays.bins_end=&ce.bins_end[0]; arrays.bins=&ce.bins[0]; arrays.tinfo=&ce.tinfo[0];
+					long mh_lo=he.location-ce.max_width;
+					size_t mh_a=lower_bound(&ce.sorted_start[0],&ce.sorted_start[0]+max,mh_lo)-&ce.sorted_start[0];
+					size_t mh_b=upper_bound(&ce.sorted_start[0],&ce.sorted_start[0]+max,he.location2)-&ce.sorted_start[0];
+					for(size_t k=mh_a;k<mh_b;k++) { size_t i=ce.order[k];
+						if(he.location>arrays.bins_end[i]) continue;
+						vector<pair<long,long> >::iterator j=upper_bound(arrays.bins[i].begin(),arrays.bins[i].end()-1,he.location2,comp_func_ub);
+						int_length=std::min(he.location2,j->second)-std::max(he.location,j->first)+1;
+						while(int_length>0) { long bin=j-arrays.bins[i].begin();
+							Delta d={&arrays.tinfo[i]->total[he.findex][bin], &arrays.tinfo[i]->count[he.findex][bin], he.value*int_length}; out.push_back(d);
+							if(j==arrays.bins[i].begin()) break; j--; int_length=std::min(he.location2,j->second)-std::max(he.location,j->first)+1; } }
+				}
+			} else {
+				unordered_map<string,string>::const_iterator smit=strand_map.find(he.strand); string str=(smit!=strand_map.end()?smit->second:string());
+				unordered_map<string,unordered_map<string,chr_entry> >::iterator sit=db_split.find(str);
+				if(sit!=db_split.end()) {
+					unordered_map<string,chr_entry>::iterator dit=sit->second.find(he.chr);
+					if(dit!=sit->second.end()) {
+						chr_entry &ce=dit->second; size_t max=ce.id.size();
+						arrays.bins_end=&ce.bins_end[0]; arrays.bins=&ce.bins[0]; arrays.tinfo=&ce.tinfo[0];
+						long mh_lo=he.location-ce.max_width;
+						size_t mh_a=lower_bound(&ce.sorted_start[0],&ce.sorted_start[0]+max,mh_lo)-&ce.sorted_start[0];
+						size_t mh_b=upper_bound(&ce.sorted_start[0],&ce.sorted_start[0]+max,he.location2)-&ce.sorted_start[0];
+						for(size_t k=mh_a;k<mh_b;k++) { size_t i=ce.order[k];
+							if(he.location>arrays.bins_end[i]) continue;
+							vector<pair<long,long> >::iterator j=upper_bound(arrays.bins[i].begin(),arrays.bins[i].end()-1,he.location2,comp_func_ub);
+							int_length=std::min(he.location2,j->second)-std::max(he.location,j->first)+1;
+							while(int_length>0) { long bin=j-arrays.bins[i].begin();
+								Delta d={&arrays.tinfo[i]->total[he.findex][bin], &arrays.tinfo[i]->count[he.findex][bin], he.value*int_length}; out.push_back(d);
+								if(j==arrays.bins[i].begin()) break; j--; int_length=std::min(he.location2,j->second)-std::max(he.location,j->first)+1; } }
+					}
+				}
+			}
+		}
+	}
+#ifndef SINGLE
+	static void* match_worker(void* a) {												//parse AND match this thread's line sub-range (both parallel)
+		MatchJob* jb=reinterpret_cast<MatchJob*>(a);
+		for(size_t i=jb->lo;i<jb->hi;i++) {
+			hit_entry he; he.findex=(*jb->findexes)[i];
+			if(jb->hp->parse((*jb->lines)[i], (*jb->strs)[i], &he)) jb->hp->match(he, *jb->out);
+		}
+		return NULL;
+	}
+	// OPT(parallel): serial block-READ of raw lines -> parallel PARSE+MATCH -> serial ordered
+	// apply. Read is ~1% and the apply replays deltas in strict file order (sub-ranges are
+	// contiguous) so the per-bin float summation order matches -t 1 exactly -> BYTE-IDENTICAL
+	// and thread-count-independent. Empty/last-line-without-newline handling mirrors the serial
+	// reader (a line read with ret==0 is not stored, exactly as the serial while(update) stops).
+	void query_parallel(int nthreads) {
+		const size_t BLK=1<<20;
+		while(true) {
+			vector<string> lines; vector<string> strs; vector<int> findexes;
+			lines.reserve(BLK); strs.reserve(BLK); findexes.reserve(BLK);
+			bool eof=false;
+			for(size_t k=0;k<BLK;k++){ string line,str; int ret; fr->read(line,str,ret,&index); if(!ret){ eof=true; break; } lines.push_back(line); strs.push_back(str); findexes.push_back(index); }
+			size_t n=lines.size();
+			if(n>0) {
+				vector<vector<Delta> > dd((size_t)nthreads);
+				vector<MatchJob> jobs((size_t)nthreads);
+				vector<pthread_t> tid((size_t)nthreads);
+				for(int t=0;t<nthreads;t++){ jobs[t].hp=this; jobs[t].lines=&lines; jobs[t].strs=&strs; jobs[t].findexes=&findexes; jobs[t].out=&dd[t]; jobs[t].lo=(size_t)t*n/(size_t)nthreads; jobs[t].hi=(size_t)(t+1)*n/(size_t)nthreads; pthread_create(&tid[t],NULL,&hit_parser::match_worker,&jobs[t]); }
+				for(int t=0;t<nthreads;t++) pthread_join(tid[t],NULL);
+				for(int t=0;t<nthreads;t++){ vector<Delta> &vv=dd[t]; for(size_t d=0;d<vv.size();d++){ *vv[d].t += vv[d].v; (*vv[d].c)++; } }
+			}
+			if(eof) break;
+		}
+	}
+#endif
 	void query(void) {																																//performs intersection of hit location and bins of all features
 		ptr_entry arrays;
 		hit_entry he;
@@ -1935,7 +2083,7 @@ public:
 			}
 			else {
 				while(update(&he)) {																													//for strand specific matching check same or opposite strand features only
-					string str=strand_map[he.strand];
+					unordered_map<string,string>::const_iterator smit=strand_map.find(he.strand); string str=(smit!=strand_map.end()?smit->second:string());
 					unordered_map<string,unordered_map<string,chr_entry> >::iterator sit=db_split.find(str);
 						if(sit!=db_split.end()) {
 							unordered_map<string,chr_entry>::iterator dit=sit->second.find(he.chr);
@@ -2012,7 +2160,7 @@ public:
 			}
 			else {
 				while(update(&he)) {
-					string str=strand_map[he.strand];
+					unordered_map<string,string>::const_iterator smit=strand_map.find(he.strand); string str=(smit!=strand_map.end()?smit->second:string());
 					unordered_map<string,unordered_map<string,chr_entry> >::iterator sit=db_split.find(str);
 						if(sit!=db_split.end()) {
 							unordered_map<string,chr_entry>::iterator dit=sit->second.find(he.chr);
@@ -2061,111 +2209,80 @@ public:
 class hit_parser_g : public hit_parser {
 public:
 	hit_parser_g(opt_parser &op) : hit_parser(op) { }									//interprets bedgraph file input
-	int update(hit_entry *he) {
-		int ret;
-		string line,str;
+	bool parse(const string &line,string str,hit_entry *he) {
 		long start,end;
-		fr->read(line,str,ret,&index);
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,start,mok); fail|=!mok;
 		mp=mh_long(mp,end,mok); fail|=!mok;
 		mp=mh_dbl(mp,he->value,mok); fail|=!mok;
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));															//loop recursively until a "good" line is discovered
-		}
+		if(fail) return false;
 		he->strand=str;
 		set_location(he,str,start,end);
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_G : public hit_parser {
 public:
 	hit_parser_G(opt_parser &op) : hit_parser(op) { }									//interprets bedgraph file input
-	int update(hit_entry *he) {
-		int ret;
-		string line,str;
+	bool parse(const string &line,string str,hit_entry *he) {
 		long start,end;
-		fr->read(line,str,ret,&index);
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,start,mok); fail|=!mok;
 		mp=mh_long(mp,end,mok); fail|=!mok;
 		mp=mh_dbl(mp,he->value,mok); fail|=!mok;
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));															//loop recursively until a "good" line is discovered
-		}
+		if(fail) return false;
 		he->strand=str;
 		start++;
 		set_location(he,str,start,end);
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_b : public hit_parser {												//interprets basic bed file input
 public:
 	hit_parser_b(opt_parser &op) : hit_parser(op) { }
-	int update(hit_entry *he) {
-		int ret;
-		string line,str;
+	bool parse(const string &line,string str,hit_entry *he) {
 		long start,end;
-		fr->read(line,str,ret,&index);
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,start,mok); fail|=!mok;
 		mp=mh_long(mp,end,mok); fail|=!mok;
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));
-		}
+		if(fail) return false;
 		start++;
 		he->value=1;
 		he->strand=str;
 		set_location(he,str,start,end);
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_c : public hit_parser {												//interprets cppmatch file input (unstranded)
 public:
 	hit_parser_c(opt_parser &op) : hit_parser(op) { }
-	int update (hit_entry *he) {
-		int ret;
-		string line,str,temp;
+	bool parse(const string &line,string str,hit_entry *he) {
+		string temp;
 		long start,end;
-		fr->read(line,str,ret,&index);
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,temp,mok); fail|=!mok;
 		mp=mh_dbl(mp,he->value,mok); fail|=!mok;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,start,mok); fail|=!mok;
 		mp=mh_long(mp,end,mok); fail|=!mok;
-		if(fail && ret==1) {
-			cout << "Hit file contains bad line, skipping: " << line << "\n";
-			return(update(he));
-		}
+		if(fail) return false;
 		set_location(he,str,start,end);
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_cs : public hit_parser {												//interprets cppmatch file input (stranded)
 public:
 	hit_parser_cs(opt_parser &op) : hit_parser(op) { }
-	int update(hit_entry *he) {
-		int ret;
-		string line,str,temp;
+	bool parse(const string &line,string str,hit_entry *he) {
+		string temp;
 		long start,end;
-		fr->read(line,str,ret,&index);
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,temp,mok); fail|=!mok;
 		mp=mh_dbl(mp,he->value,mok); fail|=!mok;
@@ -2182,24 +2299,19 @@ public:
 		if(str!="plus" && str!="minus") {
 			fail=true;
 		}
-		if(fail && ret==1) {
-			cout << "Hit file contains bad line, skipping: " << line << "\n";
-			return(update(he));
-		}
+		if(fail) return false;
 		he->strand=str;
 		set_location(he,str,start,end);
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_e : public hit_parser {												//interprets extended bed file input (unstranded)
 public:
 	hit_parser_e(opt_parser &op) : hit_parser(op) { }
-	int update(hit_entry *he) {
-		int ret;
-		string line,str,temp,temp2;
+	bool parse(const string &line,string str,hit_entry *he) {
+		string temp,temp2;
 		long start,end;
-		fr->read(line,str,ret,&index);
 		he->strand=str;
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
@@ -2207,28 +2319,21 @@ public:
 		mp=mh_long(mp,end,mok); fail|=!mok;
 		mp=mh_str(mp,temp,mok); fail|=!mok;
 		mp=mh_str(mp,temp2,mok); fail|=!mok;
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));
-		}
+		if(fail) return false;
 		start++;
 		he->value=1;
 		set_location(he,str,start,end);
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_es : public hit_parser {												//interprets extended bed file input (stranded)
 public:
 	hit_parser_es(opt_parser &op) : hit_parser(op) { }
-	int update(hit_entry *he) {
-		int ret;
-		string line,str,temp,temp2;
+	bool parse(const string &line,string str,hit_entry *he) {
+		string temp,temp2;
 		char prestr=0;
 		long start,end;
-		fr->read(line,str,ret,&index);
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,start,mok); fail|=!mok;
@@ -2247,118 +2352,82 @@ public:
 			fail=true;
 			break;
 		}
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));
-		}
+		if(fail) return false;
 		start++;
 		he->value=1;
 		set_location(he,str,start,end);
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_gc : public hit_parser {
 public:
 	hit_parser_gc(opt_parser &op) : hit_parser(op) { }									//interprets bedgraph file input
-	int update(hit_entry *he) {
-		int ret;
-		string line,str;
-		fr->read(line,str,ret,&index);
+	bool parse(const string &line,string str,hit_entry *he) {
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,he->location,mok); fail|=!mok;
 		mp=mh_long(mp,he->location2,mok); fail|=!mok;
 		mp=mh_dbl(mp,he->value,mok); fail|=!mok;
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));															//loop recursively until a "good" line is discovered
-		}
+		if(fail) return false;
 		he->strand=str;
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_Gc : public hit_parser {
 public:
 	hit_parser_Gc(opt_parser &op) : hit_parser(op) { }									//interprets bedgraph file input
-	int update(hit_entry *he) {
-		int ret;
-		string line,str;
-		fr->read(line,str,ret,&index);
+	bool parse(const string &line,string str,hit_entry *he) {
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,he->location,mok); fail|=!mok;
 		mp=mh_long(mp,he->location2,mok); fail|=!mok;
 		mp=mh_dbl(mp,he->value,mok); fail|=!mok;
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));															//loop recursively until a "good" line is discovered
-		}
+		if(fail) return false;
 		he->strand=str;
 		he->location++;
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_bc : public hit_parser {												//interprets basic bed file input
 public:
 	hit_parser_bc(opt_parser &op) : hit_parser(op) { }
-	int update(hit_entry *he) {
-		int ret;
-		string line,str;
-		fr->read(line,str,ret,&index);
+	bool parse(const string &line,string str,hit_entry *he) {
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,he->location,mok); fail|=!mok;
 		mp=mh_long(mp,he->location2,mok); fail|=!mok;
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));
-		}
+		if(fail) return false;
 		he->location++;
 		he->value=1;
 		he->strand=str;
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_cc : public hit_parser {												//interprets cppmatch file input (unstranded)
 public:
 	hit_parser_cc(opt_parser &op) : hit_parser(op) { }
-	int update (hit_entry *he) {
-		int ret;
-		string line,str,temp;
-		fr->read(line,str,ret,&index);
+	bool parse(const string &line,string str,hit_entry *he) {
+		string temp;
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,temp,mok); fail|=!mok;
 		mp=mh_dbl(mp,he->value,mok); fail|=!mok;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,he->location,mok); fail|=!mok;
 		mp=mh_long(mp,he->location2,mok); fail|=!mok;
-		if(fail && ret==1) {
-			cout << "Hit file contains bad line, skipping: " << line << "\n";
-			return(update(he));
-		}
-		return(ret);
+		if(fail) return false;
+		return true;
 	}
 };
 
 class hit_parser_csc : public hit_parser {												//interprets cppmatch file input (stranded)
 public:
 	hit_parser_csc(opt_parser &op) : hit_parser(op) { }
-	int update(hit_entry *he) {
-		int ret;
-		string line,str,temp;
-		fr->read(line,str,ret,&index);
+	bool parse(const string &line,string str,hit_entry *he) {
+		string temp;
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,temp,mok); fail|=!mok;
 		mp=mh_dbl(mp,he->value,mok); fail|=!mok;
@@ -2375,22 +2444,17 @@ public:
 		if(str!="plus" && str!="minus") {
 			fail=true;
 		}
-		if(fail && ret==1) {
-			cout << "Hit file contains bad line, skipping: " << line << "\n";
-			return(update(he));
-		}
+		if(fail) return false;
 		he->strand=str;
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_ec : public hit_parser {												//interprets extended bed file input (unstranded)
 public:
 	hit_parser_ec(opt_parser &op) : hit_parser(op) { }
-	int update(hit_entry *he) {
-		int ret;
-		string line,str,temp,temp2;
-		fr->read(line,str,ret,&index);
+	bool parse(const string &line,string str,hit_entry *he) {
+		string temp,temp2;
 		he->strand=str;
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
@@ -2398,26 +2462,19 @@ public:
 		mp=mh_long(mp,he->location2,mok); fail|=!mok;
 		mp=mh_str(mp,temp,mok); fail|=!mok;
 		mp=mh_str(mp,temp2,mok); fail|=!mok;
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));
-		}
+		if(fail) return false;
 		he->location++;
 		he->value=1;
-		return(ret);
+		return true;
 	}
 };
 
 class hit_parser_esc : public hit_parser {												//interprets extended bed file input (stranded)
 public:
 	hit_parser_esc(opt_parser &op) : hit_parser(op) { }
-	int update(hit_entry *he) {
-		int ret;
-		string line,str,temp,temp2;
+	bool parse(const string &line,string str,hit_entry *he) {
+		string temp,temp2;
 		char prestr=0;
-		fr->read(line,str,ret,&index);
 		const char* mp=line.c_str(); bool mok; bool fail=false;
 		mp=mh_str(mp,he->chr,mok); fail|=!mok;
 		mp=mh_long(mp,he->location,mok); fail|=!mok;
@@ -2436,15 +2493,10 @@ public:
 			fail=true;
 			break;
 		}
-		if(fail && ret==1) {
-			if(he->chr!="track" && line!="\r") {
-				cout << "Hit file contains bad line, skipping: " << line << "\n";
-			}
-			return(update(he));
-		}
+		if(fail) return false;
 		he->location++;
 		he->value=1;
-		return(ret);
+		return true;
 	}
 };
 
@@ -2528,19 +2580,8 @@ int main(int argc,char** args) {
 	}
 	genelist_parser glp(op,bp);
 #ifndef SINGLE
-	if(op.t>1) {																	//create specified number of threads to read hit file(s) and perform intersections
-		pthread_t tid[op.t];
-		int ti;
-		for(ti=0;ti<op.t;ti++) {
-			pthread_create(&tid[ti],NULL,t_query,reinterpret_cast<void*>(hp));
-		}
-		for(ti=0;ti<op.t;ti++) {													//wait until all threads exit
-			pthread_join(tid[ti],NULL);
-		}
-	}
-	else {																			//for single thread, just perform intersections
-		hp->query();
-	}
+	if(op.t>1) hp->query_parallel(op.t);											//parallel match + serial ordered apply (byte-identical to -t 1)
+	else hp->query();																//single thread: proven serial path
 #else
 	hp->query();
 #endif

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Byte-identity harness for make_heatmap_optimized_parallel.cpp.
+# Byte-identity harness for make_heatmap_optimized.cpp.
 #
 # CONTRACT: this build is BYTE-FOR-BYTE identical to the reference (make_heatmap.cpp)
 # at EVERY thread count -- not just -t 1. It reaches that by reading hit lines serially
@@ -11,7 +11,7 @@
 # whose single global accumulation lock makes float sums thread-interleaving dependent).
 #
 # Builds the reference from make_heatmap.cpp and the candidate from
-# make_heatmap_optimized_parallel.cpp with the same compiler/flags, then asserts the
+# make_heatmap_optimized.cpp with the same compiler/flags, then asserts the
 # candidate at -t 1, -t 2 and -t 4 is `cmp`-identical to the reference (-t 1) across a
 # path-complete option matrix (mirrors run_harness.sh), including the multi-index path
 # (comma-separated hit files -> one output with per-file column blocks), which exercises
@@ -22,7 +22,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC_REF="$HERE/../make_heatmap.cpp"
-SRC_CAND="$HERE/../make_heatmap_optimized_parallel.cpp"
+SRC_CAND="$HERE/../make_heatmap_optimized.cpp"
 GEN="$HERE/gen_data.pl"
 CXX="${CXX:-g++}"; CXXFLAGS="${CXXFLAGS:--O3 -std=c++11}"
 WORK="$(mktemp -d)"; if [ "${MH_KEEP:-0}" = 1 ]; then trap 'echo "kept: $WORK"' EXIT; else trap 'rm -rf "$WORK"' EXIT; fi
