@@ -123,7 +123,7 @@ actually *faster* than its own `-t 1`; see the note below on the lock.)
 ## Verifying on your data
 
 `tests/run_harness.sh` builds `make_heatmap_optimized` and the reference from source and
-byte-diffs them across the full option matrix at `-t 1`; `tests/run_parallel.sh` asserts
+byte-diffs them across the full option matrix at `-t 1`; `tests/run_optimized.sh` asserts
 byte-identity at `-t 1/2/4` (every thread count); `tests/benchmark.sh` reports absolute
 wall times across depth / gene-count / binning / value-type. Re-run them on O2 with your
 toolchain before trusting a swapped `/n/data1` binary.

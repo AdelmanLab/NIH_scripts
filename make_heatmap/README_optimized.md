@@ -143,8 +143,8 @@ Two self-contained harnesses (`g++` + `perl` + coreutils) build the reference fr
 
 ```bash
 bash tests/run_harness.sh     # -t 1 golden-master across the full option matrix + parser-equivalence fuzz
-bash tests/run_parallel.sh    # -t {1,2,4} all byte-identical to the reference (+ multi-index, integer-exact)
-MH_THREADS="1 2 3 4 6" bash tests/run_parallel.sh
+bash tests/run_optimized.sh    # -t {1,2,4} all byte-identical to the reference (+ multi-index, integer-exact)
+MH_THREADS="1 2 3 4 6" bash tests/run_optimized.sh
 ```
 
 Rebuild both binaries on O2 and re-run there before trusting a swapped `/n/data1` binary
